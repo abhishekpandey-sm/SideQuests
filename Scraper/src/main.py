@@ -2,15 +2,31 @@ from api.overpass import fetch_overpass_data
 from processing.normalize import normalize_restaurant
 from processing.clean import clean_restaurants
 from storage.json_store import (load_resturants ,merge_restaurants, save_restaurants)
+from config.areas import AREAS
 
-QUERY =  """
-            [out:json][timeout:25];
-            nwr["amenity"="restaurant"](25.69,73.11,28.71,77.15);
-            out meta center;
-        """
+AREA_NAME = "pitampura"
+
+
+def build_query(bbox: tuple) -> str:
+    south, west, north, east = bbox
+
+    return f"""
+    [out:json][timeout:25];
+    nwr["amenity"="restaurant"]({south},{west},{north},{east});
+    out meta center;
+    """
 
 def main():
-    restaurants = fetch_overpass_data(QUERY)
+    area = AREAS.get(AREA_NAME)
+
+    if area is None:
+        raise ValueError(f"Unknown area: {AREA_NAME}")
+
+    print(f"Collecting restaurants from: {area['name']}")
+
+    query = build_query(area["bbox"])
+
+    restaurants = fetch_overpass_data(query)
 
     if restaurants is None:
         print("Could not fetch resturant data")
