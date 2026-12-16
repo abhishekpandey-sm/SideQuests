@@ -3,17 +3,22 @@ from processing.normalize import normalize_place
 from processing.clean import clean_places
 from storage.json_store import (load_places, merge_places, save_places)
 from config.areas import AREAS
+from config.categories import CATEGORIES
+
+
 
 AREA_NAME = "hauz_khas"
-CATEGORY = "food"
-SUBCATEGORY = "restaurant"
 
-# OSM query configuration
-OSM_KEY = "amenity"
-OSM_VALUE = "restaurant"
+category_config = CATEGORIES["cafe"]
+
+CATEGORY = category_config["category"]
+SUBCATEGORY = category_config["subcategory"]
+
+OSM_KEY = category_config["osm_key"]
+OSM_VALUE = category_config["osm_value"]
 
 
-def build_query(bbox: tuple) -> str:
+def build_query(bbox: tuple, osm_key: str, osm_value: str) -> str:
     south, west, north, east = bbox
 
     return f"""
@@ -30,7 +35,7 @@ def main():
 
     print(f"Collecting {SUBCATEGORY} data from {area['name']}")
 
-    query = build_query(area["bbox"])
+    query = build_query(area["bbox"], OSM_KEY, OSM_VALUE)
 
     places = fetch_overpass_data(query)
 

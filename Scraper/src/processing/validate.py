@@ -1,6 +1,10 @@
 import math
 
 def validate_place(place: dict) -> bool:
+
+    if not isinstance(place, dict):
+        return False
+
     name = place.get("name")
     latitude = place.get("latitude")
     longitude = place.get("longitude")
