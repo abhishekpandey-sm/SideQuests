@@ -26,6 +26,16 @@ def load_places() -> list[dict]:
 
     return places
 
+def merge_categories( existing: list[dict], incoming: list[dict]) -> list[dict]:
+    merged = deepcopy(existing)
+
+    for classification in incoming:
+        if classification not in merged:
+            merged.append(deepcopy(classification))
+
+    return merged
+    
+
 def merge_places( existing: list[dict], incoming: list[dict]) -> list[dict]:
     merged = deepcopy(existing)
 
@@ -57,12 +67,23 @@ def merge_places( existing: list[dict], incoming: list[dict]) -> list[dict]:
             existing_place = merged[index]
 
             for key, value in place.items():
-                if key not in ("osm_type", "osm_id", "source_updated_at", "category", "subcategory"):
-                    if value is not None:
-                        existing_place[key] = value
+                if key in ("osm_type", "osm_id", "source_updated_at"):
+                    continue
+
+                if key == "categories":
+                    existing_place["categories"] = merge_categories(
+                        existing_place.get("categories", []),
+                        value or []
+                    )
+                    continue
+
+                if key in ("place_id", "source_ids", "source_metadata"):
+                    continue
+
+                if value is not None:
+                    existing_place[key] = value                
 
             source_metadata = existing_place.setdefault("source_metadata", {})
-
             osm_metadata = source_metadata.setdefault("openstreetmap", {})
 
             osm_metadata["updated_at"] = place.get("source_updated_at")

@@ -8,11 +8,30 @@ def validate_place(place: dict) -> bool:
     name = place.get("name")
     latitude = place.get("latitude")
     longitude = place.get("longitude")
-    category = place.get("category")
-    subcategory = place.get("subcategory")
+    categories = place.get("categories")
+    
 
     if not isinstance(name, str) or not name.strip():
         return False
+
+    if not isinstance(categories, list) or not categories:
+        return False
+
+
+    for classification in categories:
+        if not isinstance(classification, dict):
+            return False
+
+        category = classification.get("category")
+        subcategory = classification.get("subcategory")
+
+        if not isinstance(category, str) or not category.strip():
+            return False
+
+        if not isinstance(subcategory, str) or not subcategory.strip():
+            return False
+
+    
 
     if  isinstance(latitude, bool) or not isinstance(latitude, (int, float)):
         return False
@@ -27,12 +46,6 @@ def validate_place(place: dict) -> bool:
         return False
 
     if not -180 <= longitude <= 180:
-        return False
-
-    if not isinstance(category, str) or not category.strip():
-        return False
-    
-    if not isinstance(subcategory, str) or not subcategory.strip():
         return False
     
 

@@ -8,8 +8,10 @@ def normalize_place(element: dict, category: str, subcategory: str) -> dict:
         "osm_id": element.get("id"),
         "name": tags.get("name"),
 
-        "category": category,
-        "subcategory": subcategory,
+        "categories": [{
+            "category": category,
+            "subcategory": subcategory,
+        }],
 
         "latitude": coordinates.get("lat"),
         "longitude": coordinates.get("lon"),
@@ -22,12 +24,12 @@ def normalize_place(element: dict, category: str, subcategory: str) -> dict:
             key: value
             for key, value in tags.items()
             if key not in {
-        "name",
-        "phone",
-        "website",
-        "opening_hours"
-    }
-},
+                "name",
+                "phone",
+                "website",
+                "opening_hours"
+            }
+        },
 
         "source_updated_at": element.get("timestamp")
     }

@@ -9,7 +9,7 @@ from config.categories import CATEGORIES
 
 AREA_NAME = "hauz_khas"
 
-category_config = CATEGORIES["cafe"]
+category_config = CATEGORIES["restaurant"]
 
 CATEGORY = category_config["category"]
 SUBCATEGORY = category_config["subcategory"]

@@ -1,4 +1,4 @@
-from processing.validate import validate_place
+from .validate import validate_place
 
 def clean_places(places: list[dict]) -> list[dict]: 
     cleaned_places = []
