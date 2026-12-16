@@ -1,10 +1,16 @@
 from api.overpass import fetch_overpass_data
-from processing.normalize import normalize_restaurant
-from processing.clean import clean_restaurants
-from storage.json_store import (load_resturants ,merge_restaurants, save_restaurants)
+from processing.normalize import normalize_place
+from processing.clean import clean_places
+from storage.json_store import (load_places, merge_places, save_places)
 from config.areas import AREAS
 
-AREA_NAME = "pitampura"
+AREA_NAME = "hauz_khas"
+CATEGORY = "food"
+SUBCATEGORY = "restaurant"
+
+# OSM query configuration
+OSM_KEY = "amenity"
+OSM_VALUE = "restaurant"
 
 
 def build_query(bbox: tuple) -> str:
@@ -12,7 +18,7 @@ def build_query(bbox: tuple) -> str:
 
     return f"""
     [out:json][timeout:25];
-    nwr["amenity"="restaurant"]({south},{west},{north},{east});
+    nwr["{OSM_KEY}"="{OSM_VALUE}"]({south},{west},{north},{east});
     out meta center;
     """
 
@@ -22,41 +28,41 @@ def main():
     if area is None:
         raise ValueError(f"Unknown area: {AREA_NAME}")
 
-    print(f"Collecting restaurants from: {area['name']}")
+    print(f"Collecting {SUBCATEGORY} data from {area['name']}")
 
     query = build_query(area["bbox"])
 
-    restaurants = fetch_overpass_data(query)
+    places = fetch_overpass_data(query)
 
-    if restaurants is None:
-        print("Could not fetch resturant data")
+    if places is None:
+        print("Could not fetch place data.")
         return 
 
-    elements = restaurants.get("elements", [])
+    elements = places.get("elements", [])
 
-    normalized_restaurants = [
-        normalize_restaurant(element)
+    normalized_places = [
+        normalize_place(element, category=CATEGORY, subcategory=SUBCATEGORY)
         for element in elements
     ] 
 
-    cleaned_restaurants = clean_restaurants(normalized_restaurants)
+    cleaned_places = clean_places(normalized_places)
 
     print("Raw Records: ", len(elements))
-    print("Normalized Records: ", len(normalized_restaurants))
-    print("Cleaned Records: ", len(cleaned_restaurants))
+    print("Normalized Records: ", len(normalized_places))
+    print("Cleaned Records: ", len(cleaned_places))
 
-    existing_restaurants = load_resturants()
+    existing_places = load_places()
 
-    print("Previously Stored Records:", len(existing_restaurants))
+    print("Previously Stored Records:", len(existing_places))
 
-    updated_restaurants = merge_restaurants(
-        existing_restaurants,
-        cleaned_restaurants
+    updated_places = merge_places(
+        existing_places,
+        cleaned_places
     )
 
-    save_restaurants(updated_restaurants)
+    save_places(updated_places)
 
-    print("Total Stored Records:", len(updated_restaurants))
+    print("Total Stored Records:", len(updated_places))
 
 
 

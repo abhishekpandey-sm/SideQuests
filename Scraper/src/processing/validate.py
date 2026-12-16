@@ -1,9 +1,11 @@
 import math
 
-def validate_restaurant(restaurant: dict) -> bool:
-    name = restaurant.get("name")
-    latitude = restaurant.get("latitude")
-    longitude = restaurant.get("longitude")
+def validate_place(place: dict) -> bool:
+    name = place.get("name")
+    latitude = place.get("latitude")
+    longitude = place.get("longitude")
+    category = place.get("category")
+    subcategory = place.get("subcategory")
 
     if not isinstance(name, str) or not name.strip():
         return False
@@ -22,5 +24,12 @@ def validate_restaurant(restaurant: dict) -> bool:
 
     if not -180 <= longitude <= 180:
         return False
+
+    if not isinstance(category, str) or not category.strip():
+        return False
+    
+    if not isinstance(subcategory, str) or not subcategory.strip():
+        return False
+    
 
     return True

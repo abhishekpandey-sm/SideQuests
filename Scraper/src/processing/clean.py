@@ -1,25 +1,25 @@
-from processing.validate import validate_restaurant
+from processing.validate import validate_place
 
-def clean_restaurants(restaurants: list[dict]) -> list[dict]: 
-    cleaned_restaurants = []
-    seen_restaurants = set()
+def clean_places(places: list[dict]) -> list[dict]: 
+    cleaned_places = []
+    seen_places = set()
 
-    for restaurant in restaurants:
+    for place in places:
 
-        if not validate_restaurant(restaurant):
+        if not validate_place(place):
             continue
 
-        osm_type = restaurant.get("osm_type")
-        osm_id = restaurant.get("osm_id")
+        osm_type = place.get("osm_type")
+        osm_id = place.get("osm_id")
 
         if osm_type is not None and osm_id is not None:
             unique_id = (osm_type, osm_id)
 
-            if unique_id in seen_restaurants:
+            if unique_id in seen_places:
                 continue
 
-            seen_restaurants.add(unique_id)
+            seen_places.add(unique_id)
 
-        cleaned_restaurants.append(restaurant)
+        cleaned_places.append(place)
 
-    return cleaned_restaurants
+    return cleaned_places

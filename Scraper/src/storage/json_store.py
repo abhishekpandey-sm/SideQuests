@@ -2,33 +2,37 @@ import json
 from pathlib import Path
 from uuid import uuid4
 from datetime import datetime, timezone
+from copy import deepcopy
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-DATA_FILE = DATA_DIR / "restaurants.json"
+DATA_FILE = DATA_DIR / "places.json"
 
 
-def load_resturants() -> list[dict]:
+def load_places() -> list[dict]:
     if not DATA_FILE.exists():
         return []
 
+    if DATA_FILE.stat().st_size == 0:
+        return []
+    
     with DATA_FILE.open("r", encoding="utf-8") as file:
         try:
-            restaurants = json.load(file)
-        except json.JSONDecodeError:
-            return []
+            places = json.load(file)
+        except json.JSONDecodeError as error:
+            raise ValueError("places.json contains invalid JSON") from error
 
-    if not isinstance(restaurants, list):
-        raise ValueError("Expected restsaurants.json to contain a JSON list")
+    if not isinstance(places, list):
+        raise ValueError("Expected places.json to contain a JSON list")
 
-    return restaurants
+    return places
 
-def merge_restaurants( existing: list[dict], incoming: list[dict]) -> list[dict]:
-    merged = [restaurant.copy() for restaurant in existing]
+def merge_places( existing: list[dict], incoming: list[dict]) -> list[dict]:
+    merged = deepcopy(existing)
 
     existing_index = {}
 
-    for index, restaurant in enumerate(merged):
-        source_ids = restaurant.get("source_ids", {})
+    for index, place in enumerate(merged):
+        source_ids = place.get("source_ids", {})
         osm = source_ids.get("openstreetmap", {})
 
         osm_type = osm.get("type")
@@ -39,9 +43,9 @@ def merge_restaurants( existing: list[dict], incoming: list[dict]) -> list[dict]
 
     fetched_at = datetime.now(timezone.utc).isoformat()
 
-    for restaurant in incoming:
-        osm_type = restaurant.get("osm_type")
-        osm_id = restaurant.get("osm_id")
+    for place in incoming:
+        osm_type = place.get("osm_type")
+        osm_id = place.get("osm_id")
 
         unique_id = None
 
@@ -50,59 +54,59 @@ def merge_restaurants( existing: list[dict], incoming: list[dict]) -> list[dict]
 
         if unique_id is not None and unique_id in existing_index:
             index = existing_index[unique_id]
-            existing_restaurant = merged[index]
+            existing_place = merged[index]
 
-            for key, value in restaurant.items():
-                if key not in ("osm_type", "osm_id", "source_updated_at"):
+            for key, value in place.items():
+                if key not in ("osm_type", "osm_id", "source_updated_at", "category", "subcategory"):
                     if value is not None:
-                        existing_restaurant[key] = value
+                        existing_place[key] = value
 
-            source_metadata = existing_restaurant.setdefault("source_metadata", {})
+            source_metadata = existing_place.setdefault("source_metadata", {})
 
-            source_metadata["openstreetmap"] = {
-                "updated_at": restaurant.get("source_updated_at"),
-                "fetched_at": fetched_at 
-            }
+            osm_metadata = source_metadata.setdefault("openstreetmap", {})
+
+            osm_metadata["updated_at"] = place.get("source_updated_at")
+            osm_metadata["fetched_at"] = fetched_at
 
         else:
-            new_restaurant = {
+            new_place = {
                 key: value
-                for key, value in restaurant.items()
+                for key, value in place.items()
                 if key not in ("osm_type", "osm_id", "source_updated_at")
             }
 
-            new_restaurant["restaurant_id"] = str(uuid4())
+            new_place["place_id"] = str(uuid4())
 
-            new_restaurant["source_ids"] = {
+            new_place["source_ids"] = {
                 "openstreetmap": {
                     "type": osm_type,
                     "id": osm_id
                 }
             }
 
-            new_restaurant["source_metadata"] = {
+            new_place["source_metadata"] = {
                 "openstreetmap": {
-                    "updated_at": restaurant.get("source_updated_at"),
+                    "updated_at": place.get("source_updated_at"),
                     "fetched_at": fetched_at
                 }
             }
 
-            merged.append(new_restaurant)
+            merged.append(new_place)
 
             if unique_id is not None:
                 existing_index[unique_id] = len(merged) - 1
 
     return merged
 
-def save_restaurants(restaurants: list[dict]) -> None:
+def save_places(places: list[dict]) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     with DATA_FILE.open("w", encoding="utf-8") as file:
         json.dump(
-            restaurants,
+            places,
             file,
             indent=4,
             ensure_ascii=False
         )
 
-    print(f"Saved {len(restaurants)} restaurants.")
+    print(f"Saved {len(places)} places.")
